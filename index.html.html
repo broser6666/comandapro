@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ComandaPro - Camarero y Cocina</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --secondary: #f97316;
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #eab308;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+  header {
+    background: var(--text); color: white; padding: 14px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+  .badge-code {
+    background: var(--secondary); color: white; padding: 4px 10px;
+    border-radius: 999px; font-weight: bold; font-size: 0.9rem; letter-spacing: 1px;
+  }
+  .container { max-width: 960px; margin: 20px auto; padding: 0 16px; }
+  .card {
+    background: var(--surface); border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; border: 1px solid var(--border);
+  }
+  h2 { font-size: 1.15rem; margin-bottom: 14px; color: var(--text); }
+  h3 { font-size: 1rem; margin-bottom: 10px; color: var(--text-muted); }
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 600px) { .role-grid { grid-template-columns: 1fr; } }
+  .btn {
+    border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600;
+    cursor: pointer; font-size: 0.95rem; transition: 0.15s; display: inline-flex;
+    align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-secondary { background: var(--secondary); color: white; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-dark { background: #1e293b; color: white; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
+  .btn-lg { padding: 18px; font-size: 1.1rem; flex-direction: column; gap: 8px; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 0.95rem; margin-bottom: 10px;
+  }
+  input:focus { outline: none; border-color: var(--primary); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 2px solid var(--border); padding-bottom: 8px; overflow-x: auto; }
+  .tab {
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    color: var(--text-muted); background: transparent; border: none; white-space: nowrap;
+  }
+  .tab.active { background: var(--primary); color: white; }
+  .grid-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .item-box {
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    background: #f8fafc; cursor: pointer; transition: 0.15s; text-align: center; position: relative;
+  }
+  .item-box:hover { border-color: var(--primary); background: #eff6ff; }
+  .item-box.selected { border: 2px solid var(--primary); background: #dbeafe; }
+  .item-box.occupied { border-color: var(--secondary); background: #fff7ed; }
+  .item-box.occupied.selected { border: 2px solid var(--primary); background: #dbeafe; }
+  .table-badge {
+    display: inline-block; margin-top: 4px; font-size: 0.78rem; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; background: var(--secondary); color: white;
+  }
+  .flex-row { display: flex; gap: 10px; align-items: center; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .order-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .ticket {
+    border-left: 5px solid var(--secondary); background: #fffbeb;
+    padding: 16px; border-radius: 10px; margin-bottom: 14px; border: 1px solid #fde68a;
+  }
+  .ticket.ready { border-left-color: var(--success); background: #f0fdf4; border-color: #bbf7d0; }
+  .hidden { display: none !important; }
+  .alert {
+    padding: 12px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 14px;
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+  }
+  .qr-box {
+    background: #f8fafc; border: 1px dashed #94a3b8; padding: 14px;
+    border-radius: 10px; margin-top: 12px; text-align: center;
+  }
+  code.sync-str {
+    display: block; background: #0f172a; color: #38bdf8; padding: 10px;
+    border-radius: 6px; font-size: 0.8rem; word-break: break-all; margin: 8px 0;
+  }
+
+  /* Modal Ticket Cuenta Total */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; z-index: 999;
+  }
+  .receipt-paper {
+    background: #ffffff; width: 100%; max-width: 390px; border-radius: 12px;
+    padding: 22px 20px; box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+    font-family: 'Courier New', Courier, monospace; color: #111827;
+    max-height: 92vh; overflow-y: auto;
+  }
+  .receipt-header { text-align: center; border-bottom: 2px dashed #9ca3af; padding-bottom: 12px; margin-bottom: 12px; }
+  .receipt-line { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.95rem; }
+  .receipt-total {
+    border-top: 2px dashed #9ca3af; margin-top: 12px; padding-top: 12px;
+    display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: bold;
+  }
+  .receipt-actions {
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; gap: 8px; margin-top: 16px;
+  }
+  .download-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍽️ ComandaPro</h1>
+  <div class="flex-row">
+    <span id="headerRoomBadge" class="badge-code hidden">SALA: ----</span>
+    <button id="btnResetRole" class="btn btn-outline btn-sm hidden" style="color:white;border-color:#475569;" onclick="resetRole()">Cambiar Rol</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <div id="viewSetup" class="card">
+    <h2>Conectar Dispositivo</h2>
+    <p style="color:var(--text-muted); margin-bottom:14px; font-size:0.95rem;">
+      Elige el rol de este móvil y usa el mismo <strong>Código de Sala</strong> en ambos dispositivos.
+    </p>
+    <div class="flex-row" style="margin-bottom:12px;">
+      <input type="text" id="roomCodeInput" placeholder="Ej: BAR24" maxlength="10" style="text-transform:uppercase; font-weight:bold; margin-bottom:0;">
+      <button class="btn btn-outline" onclick="generateRoomCode()">Aleatorio</button>
+    </div>
+    <div class="role-grid">
+      <button class="btn btn-primary btn-lg" onclick="startApp('waiter')">
+        <span style="font-size:1.8rem;">📱</span>
+        <span>Soy Camarero</span>
+        <span style="font-size:0.8rem; font-weight:normal; opacity:0.9;">Crear mesas, productos, comandas y cuentas</span>
+      </button>
+      <button class="btn btn-secondary btn-lg" onclick="startApp('kitchen')">
+        <span style="font-size:1.8rem;">👨‍🍳</span>
+        <span>Soy Cocina</span>
+        <span style="font-size:0.8rem; font-weight:normal; opacity:0.9;">Recibir y gestionar pedidos en tiempo real</span>
+      </button>
+    </div>
+    <div class="alert" style="margin-top:16px; margin-bottom:0;">
+      <strong>¿Cómo funciona entre dos móviles reales?</strong><br>
+      1. Al abrir este enlace web con internet, ambos móviles sincronizarán los pedidos automáticamente poniendo el mismo Código de Sala.<br>
+      2. Cada pedido enviado queda guardado en su mesa hasta que pulses <strong>"Cuenta Total"</strong>, descargues el ticket y cobres la mesa.
+    </div>
+  </div>
+
+  <div id="viewWaiter" class="hidden">
+    <div class="tabs">
+      <button class="tab active" onclick="switchWaiterTab('orders', this)">📝 Tomar Pedido</button>
+      <button class="tab" onclick="switchWaiterTab('tables', this)">🪑 Mesas (<span id="countTables">0</span>)</button>
+      <button class="tab" onclick="switchWaiterTab('products', this)">🍔 Productos (<span id="countProducts">0</span>)</button>
+      <button class="tab" onclick="switchWaiterTab('history', this)">📤 Enviados (<span id="countSent">0</span>)</button>
+    </div>
+
+    <div id="tabOrders" class="card">
+      <div class="flex-between" style="margin-bottom:10px;">
+        <h2 style="margin-bottom:0;">1. Selecciona Mesa</h2>
+        <button id="btnTableBillTop" class="btn btn-dark btn-sm hidden" onclick="openBillModal()">🧾 Cuenta Total</button>
+      </div>
+      <div id="waiterTablesList" class="grid-items" style="margin-bottom:18px;"></div>
+
+      <div id="tableAccumulatedBox" class="hidden" style="background:#fff7ed; border:1px solid #fed7aa; padding:12px; border-radius:10px; margin-bottom:18px;">
+        <div class="flex-between">
+          <div>
+            <strong style="color:#9a3412;">📋 Consumo guardado en <span id="accTableName"></span></strong>
+            <div id="accTableSummary" style="font-size:0.85rem; color:#7c2d12; margin-top:2px;"></div>
+          </div>
+          <button class="btn btn-dark btn-sm" onclick="openBillModal()">🧾 Cuenta Total</button>
+        </div>
+      </div>
+
+      <h2>2. Añade Productos</h2>
+      <div id="waiterProductsList" class="grid-items" style="margin-bottom:18px;"></div>
+
+      <div style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border);">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <strong>Nueva Ronda: <span id="selectedTableLabel" style="color:var(--primary);">Ninguna mesa</span></strong>
+          <span id="cartTotal" style="font-weight:bold;">0.00 €</span>
+        </div>
+        <div id="cartItems"></div>
+        <input type="text" id="orderNote" placeholder="Nota para cocina (ej: sin cebolla, muy hecho...)" style="margin-top:10px;">
+        <button class="btn btn-success" style="width:100%; padding:12px;" onclick="sendOrderToKitchen()">
+          🚀 Enviar Pedido a Cocina y Guardar en Mesa
+        </button>
+      </div>
+
+      <div id="manualSyncBox" class="qr-box hidden">
+        <strong>📲 Código de transmisión para otro móvil (Modo sin conexión):</strong>
+        <code id="lastSyncPayload" class="sync-str"></code>
+        <button class="btn btn-primary btn-sm" onclick="copySyncPayload()">Copiar código para enviar por WhatsApp</button>
+      </div>
+    </div>
+
+    <div id="tabTables" class="card hidden">
+      <h2>Crear Nueva Mesa</h2>
+      <div class="flex-row">
+        <input type="text" id="newTableName" placeholder="Nombre (ej: Mesa 1, Terraza 4...)" style="margin-bottom:0;">
+        <button class="btn btn-primary" onclick="addTable()">Añadir</button>
+      </div>
+      <h3 style="margin-top:18px;">Mesas Activas</h3>
+      <div id="manageTablesList"></div>
+    </div>
+
+    <div id="tabProducts" class="card hidden">
+      <h2>Crear Nuevo Producto</h2>
+      <div class="flex-row">
+        <input type="text" id="newProdName" placeholder="Producto (ej: Hamburguesa, Café...)" style="margin-bottom:0;">
+        <input type="number" id="newProdPrice" placeholder="Precio €" step="0.10" style="max-width:120px; margin-bottom:0;">
+        <button class="btn btn-primary" onclick="addProduct()">Añadir</button>
+      </div>
+      <h3 style="margin-top:18px;">Carta de Productos</h3>
+      <div id="manageProductsList"></div>
+    </div>
+
+    <div id="tabHistory" class="card hidden">
+      <div class="flex-between" style="margin-bottom:12px;">
+        <h2>Pedidos Enviados a Cocina</h2>
+        <button class="btn btn-outline btn-sm" onclick="clearOrders()">Limpiar Todo</button>
+      </div>
+      <div id="waiterHistoryList"></div>
+    </div>
+  </div>
+
+  <div id="viewKitchen" class="hidden">
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:12px;">
+        <h2>👨‍🍳 Pantalla de Cocina</h2>
+        <span id="syncStatus" style="font-size:0.85rem; color:var(--success); font-weight:bold;">● Escuchando pedidos...</span>
+      </div>
+
+      <details style="margin-bottom:16px; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid var(--border);">
+        <summary style="cursor:pointer; font-weight:600; color:var(--primary);">📥 Pegar código recibido de otro móvil</summary>
+        <div style="margin-top:10px;">
+          <textarea id="importCodeInput" rows="2" placeholder="Pega aquí el código enviado desde el móvil del camarero..."></textarea>
+          <button class="btn btn-primary btn-sm" onclick="importOrderFromCode()">Cargar Pedido en Cocina</button>
+        </div>
+      </details>
+
+      <div id="kitchenOrdersList"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal Ticket Cuenta Total -->
+<div id="billModal" class="modal-backdrop hidden" onclick="closeBillModal(event)">
+  <div class="receipt-paper" onclick="event.stopPropagation()">
+    <div class="receipt-header">
+      <div style="font-size:1.2rem; font-weight:bold;">🍽️ COMANDAPRO</div>
+      <div style="font-size:0.85rem; color:#4b5563;">TICKET DE CUENTA TOTAL</div>
+      <div style="margin-top:6px; font-weight:bold; font-size:1.05rem;" id="billTableName">MESA</div>
+      <div style="font-size:0.8rem; color:#6b7280;" id="billDateTime"></div>
+    </div>
+
+    <div id="billItemsList"></div>
+
+    <div class="receipt-total">
+      <span>TOTAL</span>
+      <span id="billGrandTotal">0.00 €</span>
+    </div>
+
+    <div style="margin-top:14px; font-family:system-ui, sans-serif; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+      <label style="font-size:0.82rem; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Calcular cambio (opcional):</label>
+      <div class="flex-row">
+        <input type="number" id="cashReceivedInput" placeholder="Entrega cliente €" step="0.50" oninput="updateChangeCalc()" style="margin-bottom:0; padding:6px 10px;">
+        <span id="cashChangeLabel" style="font-weight:bold; white-space:nowrap; font-size:0.9rem; color:var(--success);">Cambio: 0.00 €</span>
+      </div>
+    </div>
+
+    <div class="receipt-actions">
+      <div class="download-row">
+        <button class="btn btn-primary" onclick="downloadTicketImage()">⬇️ Descargar Ticket (Imagen)</button>
+        <button class="btn btn-dark" onclick="downloadTicketTxt()">📄 Descargar (.TXT)</button>
+      </div>
+      <button class="btn btn-success" onclick="settleAndClearTable()">✅ Cobrar y Vaciar Mesa</button>
+      <button class="btn btn-outline" onclick="copyTicketText()">📋 Copiar Texto</button>
+      <button class="btn btn-outline" onclick="document.getElementById('billModal').classList.add('hidden')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentRole = null;
+  let roomCode = '';
+  let tables = JSON.parse(localStorage.getItem('cp_tables')) || [
+    { id: 1, name: 'Mesa 1' },
+    { id: 2, name: 'Mesa 2' },
+    { id: 3, name: 'Terraza 1' }
+  ];
+  let products = JSON.parse(localStorage.getItem('cp_products')) || [
+    { id: 1, name: 'Burger Clásica', price: 10.50 },
+    { id: 2, name: 'Patatas Bravas', price: 5.50 },
+    { id: 3, name: 'Refresco', price: 2.50 },
+    { id: 4, name: 'Caña Cerveza', price: 2.20 }
+  ];
+  let orders = JSON.parse(localStorage.getItem('cp_orders')) || [];
+  let tableTabs = JSON.parse(localStorage.getItem('cp_table_tabs')) || {};
+
+  let selectedTable = null;
+  let cart = [];
+
+  const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('comandapro_sync') : null;
+  if (bc) {
+    bc.onmessage = (event) => {
+      if (event.data && event.data.room === roomCode) {
+        orders = event.data.orders;
+        localStorage.setItem('cp_orders', JSON.stringify(orders));
+        renderAll();
+      }
+    };
+  }
+
+  let eventSource = null;
+  function connectCloudSync(room) {
+    if (eventSource) eventSource.close();
+    const topic = 'comandapro_es_' + room.toLowerCase().replace(/[^a-z0-9]/g, '');
+    try {
+      eventSource = new EventSource(`https://ntfy.sh/${topic}/sse`);
+      eventSource.onmessage = (e) => {
+        try {
+          const parsed = JSON.parse(e.data);
+          if (parsed.message) {
+            const payload = JSON.parse(parsed.message);
+            if (payload.type === 'NEW_ORDER') {
+              const exists = orders.some(o => o.id === payload.order.id);
+              if (!exists) {
+                orders.unshift(payload.order);
+                saveAndBroadcast(false);
+                playBeep();
+              }
+            } else if (payload.type === 'UPDATE_STATUS') {
+              const target = orders.find(o => o.id === payload.orderId);
+              if (target) {
+                target.status = payload.status;
+                saveAndBroadcast(false);
+              }
+            }
+          }
+        } catch (err) {}
+      };
+    } catch (e) {}
+  }
+
+  async function publishToCloud(room, dataObj) {
+    const topic = 'comandapro_es_' + room.toLowerCase().replace(/[^a-z0-9]/g, '');
+    try {
+      await fetch(`https://ntfy.sh/${topic}`, {
+        method: 'POST',
+        body: JSON.stringify(dataObj)
+      });
+    } catch (e) {}
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch (e) {}
+  }
+
+  function generateRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    document.getElementById('roomCodeInput').value = code;
+  }
+
+  function startApp(role) {
+    const input = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+    if (!input) {
+      alert('Introduce o genera un Código de Sala primero.');
+      return;
+    }
+    roomCode = input;
+    currentRole = role;
+    document.getElementById('viewSetup').classList.add('hidden');
+    document.getElementById('headerRoomBadge').textContent = 'SALA: ' + roomCode;
+    document.getElementById('headerRoomBadge').classList.remove('hidden');
+    document.getElementById('btnResetRole').classList.remove('hidden');
+
+    if (role === 'waiter') {
+      document.getElementById('viewWaiter').classList.remove('hidden');
+      document.getElementById('viewKitchen').classList.add('hidden');
+    } else {
+      document.getElementById('viewKitchen').classList.remove('hidden');
+      document.getElementById('viewWaiter').classList.add('hidden');
+    }
+
+    connectCloudSync(roomCode);
+    renderAll();
+  }
+
+  function resetRole() {
+    currentRole = null;
+    if (eventSource) eventSource.close();
+    document.getElementById('viewSetup').classList.remove('hidden');
+    document.getElementById('viewWaiter').classList.add('hidden');
+    document.getElementById('viewKitchen').classList.add('hidden');
+    document.getElementById('headerRoomBadge').classList.add('hidden');
+    document.getElementById('btnResetRole').classList.add('hidden');
+  }
+
+  function switchWaiterTab(tabName, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    ['tabOrders', 'tabTables', 'tabProducts', 'tabHistory'].forEach(id => {
+      document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById('tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1)).classList.remove('hidden');
+  }
+
+  function saveAndBroadcast(pushCloud = false, cloudData = null) {
+    localStorage.setItem('cp_tables', JSON.stringify(tables));
+    localStorage.setItem('cp_products', JSON.stringify(products));
+    localStorage.setItem('cp_orders', JSON.stringify(orders));
+    localStorage.setItem('cp_table_tabs', JSON.stringify(tableTabs));
+    if (bc) bc.postMessage({ room: roomCode, orders });
+    if (pushCloud && cloudData) publishToCloud(roomCode, cloudData);
+    renderAll();
+  }
+
+  function addTable() {
+    const name = document.getElementById('newTableName').value.trim();
+    if (!name) return;
+    tables.push({ id: Date.now(), name });
+    document.getElementById('newTableName').value = '';
+    saveAndBroadcast();
+  }
+
+  function removeTable(id) {
+    tables = tables.filter(t => t.id !== id);
+    delete tableTabs[id];
+    if (selectedTable && selectedTable.id === id) selectedTable = null;
+    saveAndBroadcast();
+  }
+
+  function addProduct() {
+    const name = document.getElementById('newProdName').value.trim();
+    const price = parseFloat(document.getElementById('newProdPrice').value);
+    if (!name || isNaN(price)) return;
+    products.push({ id: Date.now(), name, price });
+    document.getElementById('newProdName').value = '';
+    document.getElementById('newProdPrice').value = '';
+    saveAndBroadcast();
+  }
+
+  function removeProduct(id) {
+    products = products.filter(p => p.id !== id);
+    saveAndBroadcast();
+  }
+
+  function selectTable(id) {
+    selectedTable = tables.find(t => t.id === id);
+    renderAll();
+  }
+
+  function addToCart(prodId) {
+    const prod = products.find(p => p.id === prodId);
+    if (!prod) return;
+    const existing = cart.find(c => c.id === prodId);
+    if (existing) existing.qty++;
+    else cart.push({ ...prod, qty: 1 });
+    renderCart();
+  }
+
+  function changeQty(prodId, delta) {
+    const idx = cart.findIndex(c => c.id === prodId);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    renderCart();
+  }
+
+  function sendOrderToKitchen() {
+    if (!selectedTable) { alert('Selecciona una mesa primero.'); return; }
+    if (cart.length === 0) { alert('Añade al menos un producto.'); return; }
+
+    const note = document.getElementById('orderNote').value.trim();
+    const newOrder = {
+      id: 'ORD-' + Date.now(),
+      room: roomCode,
+      tableId: selectedTable.id,
+      table: selectedTable.name,
+      items: JSON.parse(JSON.stringify(cart)),
+      note,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: 'pending'
+    };
+
+    if (!tableTabs[selectedTable.id]) tableTabs[selectedTable.id] = [];
+    cart.forEach(item => {
+      const existing = tableTabs[selectedTable.id].find(t => t.name === item.name && t.price === item.price);
+      if (existing) existing.qty += item.qty;
+      else tableTabs[selectedTable.id].push({ name: item.name, price: item.price, qty: item.qty });
+    });
+
+    orders.unshift(newOrder);
+    cart = [];
+    document.getElementById('orderNote').value = '';
+
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(newOrder))));
+    document.getElementById('lastSyncPayload').textContent = encoded;
+    document.getElementById('manualSyncBox').classList.remove('hidden');
+
+    saveAndBroadcast(true, { type: 'NEW_ORDER', order: newOrder });
+    alert('✅ Pedido enviado a cocina y guardado en ' + selectedTable.name);
+  }
+
+  function getTableTotal(tableId) {
+    const items = tableTabs[tableId] || [];
+    return items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  }
+
+  function openBillModal() {
+    if (!selectedTable) {
+      alert('Selecciona primero una mesa.');
+      return;
+    }
+    const items = tableTabs[selectedTable.id] || [];
+    if (items.length === 0) {
+      alert('Esta mesa aún no tiene pedidos guardados.');
+      return;
+    }
+
+    document.getElementById('billTableName').textContent = selectedTable.name.toUpperCase();
+    document.getElementById('billDateTime').textContent = new Date().toLocaleString();
+
+    let total = 0;
+    document.getElementById('billItemsList').innerHTML = items.map(item => {
+      const sub = item.price * item.qty;
+      total += sub;
+      return `
+        <div class="receipt-line">
+          <span>${item.qty}x ${item.name}</span>
+          <span>${sub.toFixed(2)} €</span>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('billGrandTotal').textContent = total.toFixed(2) + ' €';
+    document.getElementById('cashReceivedInput').value = '';
+    document.getElementById('cashChangeLabel').textContent = 'Cambio: 0.00 €';
+    document.getElementById('billModal').classList.remove('hidden');
+  }
+
+  function closeBillModal(e) {
+    if (e.target.id === 'billModal') {
+      document.getElementById('billModal').classList.add('hidden');
+    }
+  }
+
+  function updateChangeCalc() {
+    if (!selectedTable) return;
+    const total = getTableTotal(selectedTable.id);
+    const received = parseFloat(document.getElementById('cashReceivedInput').value);
+    const label = document.getElementById('cashChangeLabel');
+    if (isNaN(received) || received < total) {
+      label.textContent = 'Cambio: 0.00 €';
+      label.style.color = 'var(--text-muted)';
+    } else {
+      label.textContent = 'Cambio: ' + (received - total).toFixed(2) + ' €';
+      label.style.color = 'var(--success)';
+    }
+  }
+
+  function buildTicketTextLines() {
+    const items = tableTabs[selectedTable.id] || [];
+    let total = 0;
+    let lines = [
+      '==============================',
+      '        COMANDAPRO            ',
+      '==============================',
+      `Mesa: ${selectedTable.name.toUpperCase()}`,
+      `Fecha: ${new Date().toLocaleString()}`,
+      '------------------------------'
+    ];
+    items.forEach(i => {
+      const sub = i.price * i.qty;
+      total += sub;
+      lines.push(`${i.qty}x ${i.name} - ${sub.toFixed(2)} €`);
+    });
+    lines.push('------------------------------');
+    lines.push(`TOTAL A PAGAR: ${total.toFixed(2)} €`);
+    lines.push('==============================');
+    lines.push('   ¡Gracias por su visita!    ');
+    return { lines, total };
+  }
+
+  function downloadTicketTxt() {
+    if (!selectedTable) return;
+    const { lines } = buildTicketTextLines();
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeTable = selectedTable.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    a.href = url;
+    a.download = `ticket_${safeTable}_${Date.now()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadTicketImage() {
+    if (!selectedTable) return;
+    const items = tableTabs[selectedTable.id] || [];
+    const total = getTableTotal(selectedTable.id);
+
+    const width = 460;
+    const lineHeight = 30;
+    const headerHeight = 165;
+    const footerHeight = 125;
+    const height = headerHeight + (items.length * lineHeight) + footerHeight;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    // Fondo blanco de papel de ticket
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+
+    // Borde sutil
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(8, 8, width - 16, height - 16);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText('COMANDAPRO', width / 2, 48);
+
+    ctx.font = '15px monospace';
+    ctx.fillStyle = '#475569';
+    ctx.fillText('TICKET DE CUENTA TOTAL', width / 2, 74);
+
+    ctx.font = 'bold 19px monospace';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(selectedTable.name.toUpperCase(), width / 2, 104);
+
+    ctx.font = '13px monospace';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(new Date().toLocaleString(), width / 2, 126);
+
+    // Línea discontinua superior
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(24, 145);
+    ctx.lineTo(width - 24, 145);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.stroke();
+
+    // Listado de productos
+    let y = 175;
+    ctx.font = '16px monospace';
+    ctx.fillStyle = '#0f172a';
+    items.forEach(item => {
+      const sub = (item.price * item.qty).toFixed(2) + ' €';
+      const label = `${item.qty}x ${item.name}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(label.substring(0, 26), 26, y);
+      ctx.textAlign = 'right';
+      ctx.fillText(sub, width - 26, y);
+      y += lineHeight;
+    });
+
+    // Línea discontinua inferior
+    y += 6;
+    ctx.beginPath();
+    ctx.moveTo(24, y);
+    ctx.lineTo(width - 24, y);
+    ctx.stroke();
+
+    // Total
+    y += 36;
+    ctx.font = 'bold 22px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('TOTAL', 26, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(total.toFixed(2) + ' €', width - 26, y);
+
+    // Pie de ticket
+    y += 36;
+    ctx.font = '14px monospace';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'center';
+    ctx.fillText('¡Gracias por su visita!', width / 2, y);
+
+    canvas.toBlob((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeTable = selectedTable.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      a.href = url;
+      a.download = `ticket_${safeTable}_${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  }
+
+  function settleAndClearTable() {
+    if (!selectedTable) return;
+    if (confirm(`¿Confirmar cobro y vaciar la cuenta de ${selectedTable.name}?`)) {
+      delete tableTabs[selectedTable.id];
+      document.getElementById('billModal').classList.add('hidden');
+      saveAndBroadcast();
+    }
+  }
+
+  function copyTicketText() {
+    if (!selectedTable) return;
+    const { lines } = buildTicketTextLines();
+    navigator.clipboard.writeText(lines.join('\n')).then(() => alert('Ticket copiado al portapapeles.'));
+  }
+
+  function copySyncPayload() {
+    const text = document.getElementById('lastSyncPayload').textContent;
+    navigator.clipboard.writeText(text).then(() => alert('Código copiado. Pégalo en la pantalla de Cocina del otro móvil.'));
+  }
+
+  function importOrderFromCode() {
+    const raw = document.getElementById('importCodeInput').value.trim();
+    if (!raw) return;
+    try {
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      if (!decoded.id || !decoded.table) throw new Error();
+      if (!orders.some(o => o.id === decoded.id)) {
+        orders.unshift(decoded);
+        saveAndBroadcast(false);
+        playBeep();
+      }
+      document.getElementById('importCodeInput').value = '';
+      alert('✅ Pedido cargado en cocina');
+    } catch (e) {
+      alert('El código introducido no es válido.');
+    }
+  }
+
+  function toggleOrderStatus(orderId) {
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return;
+    order.status = order.status === 'pending' ? 'ready' : 'pending';
+    saveAndBroadcast(true, { type: 'UPDATE_STATUS', orderId, status: order.status });
+  }
+
+  function deleteOrder(orderId) {
+    orders = orders.filter(o => o.id !== orderId);
+    saveAndBroadcast(false);
+  }
+
+  function clearOrders() {
+    if (confirm('¿Borrar el historial de pedidos enviados a cocina? (Las cuentas abiertas en mesa no se borrarán)')) {
+      orders = [];
+      saveAndBroadcast(false);
+    }
+  }
+
+  function renderCart() {
+    document.getElementById('selectedTableLabel').textContent = selectedTable ? selectedTable.name : 'Ninguna mesa';
+    const container = document.getElementById('cartItems');
+    if (cart.length === 0) {
+      container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No hay productos en esta ronda.</p>';
+      document.getElementById('cartTotal').textContent = '0.00 €';
+      return;
+    }
+    let total = 0;
+    container.innerHTML = cart.map(item => {
+      total += item.price * item.qty;
+      return `
+        <div class="order-row">
+          <div><strong>${item.name}</strong> <span style="color:var(--text-muted);">(${item.price.toFixed(2)} €)</span></div>
+          <div class="flex-row">
+            <button class="btn btn-outline btn-sm" onclick="changeQty(${item.id}, -1)">-</button>
+            <strong>${item.qty}</strong>
+            <button class="btn btn-outline btn-sm" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('cartTotal').textContent = total.toFixed(2) + ' €';
+  }
+
+  function renderAll() {
+    document.getElementById('countTables').textContent = tables.length;
+    document.getElementById('countProducts').textContent = products.length;
+    document.getElementById('countSent').textContent = orders.length;
+
+    document.getElementById('waiterTablesList').innerHTML = tables.map(t => {
+      const tabTotal = getTableTotal(t.id);
+      const isSelected = selectedTable && selectedTable.id === t.id;
+      return `
+        <div class="item-box ${tabTotal > 0 ? 'occupied' : ''} ${isSelected ? 'selected' : ''}" onclick="selectTable(${t.id})">
+          <div><strong>🪑 ${t.name}</strong></div>
+          ${tabTotal > 0 ? `<span class="table-badge">${tabTotal.toFixed(2)} €</span>` : `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Libre</div>`}
+        </div>
+      `;
+    }).join('');
+
+    const accBox = document.getElementById('tableAccumulatedBox');
+    const btnTop = document.getElementById('btnTableBillTop');
+    if (selectedTable && getTableTotal(selectedTable.id) > 0) {
+      const tabItems = tableTabs[selectedTable.id];
+      const totalAcc = getTableTotal(selectedTable.id);
+      document.getElementById('accTableName').textContent = selectedTable.name;
+      document.getElementById('accTableSummary').textContent =
+        tabItems.map(i => `${i.qty}x ${i.name}`).join(', ') + ` — Acumulado: ${totalAcc.toFixed(2)} €`;
+      accBox.classList.remove('hidden');
+      btnTop.classList.remove('hidden');
+    } else {
+      accBox.classList.add('hidden');
+      btnTop.classList.add('hidden');
+    }
+
+    document.getElementById('waiterProductsList').innerHTML = products.map(p => `
+      <div class="item-box" onclick="addToCart(${p.id})">
+        <div style="font-weight:600;">${p.name}</div>
+        <div style="color:var(--primary); font-weight:bold; margin-top:4px;">${p.price.toFixed(2)} €</div>
+      </div>
+    `).join('');
+
+    document.getElementById('manageTablesList').innerHTML = tables.map(t => `
+      <div class="order-row">
+        <span>🪑 ${t.name}</span>
+        <button class="btn btn-danger btn-sm" onclick="removeTable(${t.id})">Eliminar</button>
+      </div>
+    `).join('');
+
+    document.getElementById('manageProductsList').innerHTML = products.map(p => `
+      <div class="order-row">
+        <span>${p.name} — <strong>${p.price.toFixed(2)} €</strong></span>
+        <button class="btn btn-danger btn-sm" onclick="removeProduct(${p.id})">Eliminar</button>
+      </div>
+    `).join('');
+
+    document.getElementById('waiterHistoryList').innerHTML = orders.length === 0
+      ? '<p style="color:var(--text-muted);">Aún no se han enviado pedidos.</p>'
+      : orders.map(o => `
+        <div class="order-row">
+          <div>
+            <strong>${o.table}</strong> (${o.time}) —
+            <span style="color:${o.status === 'ready' ? 'var(--success)' : 'var(--secondary)'}; font-weight:bold;">
+              ${o.status === 'ready' ? '✅ Listo' : '⏳ En cocina'}
+            </span>
+            <div style="font-size:0.85rem; color:var(--text-muted);">
+              ${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}
+            </div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="deleteOrder('${o.id}')">Borrar</button>
+        </div>
+      `).join('');
+
+    const kitchenContainer = document.getElementById('kitchenOrdersList');
+    if (orders.length === 0) {
+      kitchenContainer.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:20px;">No hay pedidos pendientes en cocina.</p>';
+    } else {
+      kitchenContainer.innerHTML = orders.map(o => `
+        <div class="ticket ${o.status === 'ready' ? 'ready' : ''}">
+          <div class="flex-between" style="margin-bottom:8px;">
+            <strong style="font-size:1.1rem;">🪑 ${o.table} <span style="font-size:0.85rem; font-weight:normal; color:var(--text-muted);">(${o.time})</span></strong>
+            <span style="font-weight:bold; color:${o.status === 'ready' ? 'var(--success)' : 'var(--secondary)'};">
+              ${o.status === 'ready' ? '✅ LISTO PARA SERVIR' : '🔥 PREPARANDO'}
+            </span>
+          </div>
+          <ul style="margin-left:18px; margin-bottom:10px;">
+            ${o.items.map(i => `<li style="margin-bottom:4px;"><strong>${i.qty}x</strong> ${i.name}</li>`).join('')}
+          </ul>
+          ${o.note ? `<div style="background:white; padding:6px 10px; border-radius:6px; font-size:0.9rem; margin-bottom:10px;">📝 <strong>Nota:</strong> ${o.note}</div>` : ''}
+          <div class="flex-row">
+            <button class="btn ${o.status === 'ready' ? 'btn-outline' : 'btn-success'} btn-sm" onclick="toggleOrderStatus('${o.id}')">
+              ${o.status === 'ready' ? 'Marcar como Pendiente' : 'Marcar como Listo'}
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Eliminar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    renderCart();
+  }
+
+  window.addEventListener('storage', () => {
+    orders = JSON.parse(localStorage.getItem('cp_orders')) || [];
+    tableTabs = JSON.parse(localStorage.getItem('cp_table_tabs')) || {};
+    renderAll();
+  });
+</script>
+</body>
+</html>
